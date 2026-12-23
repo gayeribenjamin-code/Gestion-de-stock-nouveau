@@ -21,6 +21,7 @@ const fr: Dict = {
   "nav.suppliers": "Fournisseurs",
   "nav.stats": "Statistiques",
   "nav.invoices": "Factures",
+  "nav.debts": "Dettes",
   "nav.signOut": "Se déconnecter",
   "nav.short.dashboard": "Accueil",
   "nav.short.stock": "Stock",
@@ -28,6 +29,7 @@ const fr: Dict = {
   "nav.short.suppliers": "Fourn.",
   "nav.short.stats": "Stats",
   "nav.short.invoices": "Factures",
+  "nav.short.debts": "Dettes",
   // Préférences
   "prefs.title": "Préférences",
   "prefs.language": "Langue",
@@ -294,6 +296,26 @@ const fr: Dict = {
   "cust.totalSpent": "Total dépensé",
   "cust.viewInvoices": "Voir les factures",
   "cust.deleteCustomer": "Supprimer {v}",
+  // Dettes
+  "debt.title": "Dettes clients",
+  "debt.subtitle": "Suivez les factures impayées et les soldes restants, puis enregistrez les versements reçus.",
+  "debt.totalOutstanding": "Total restant à encaisser",
+  "debt.invoiceCount": "Factures concernées",
+  "debt.customerCount": "Clients débiteurs",
+  "debt.search": "Rechercher un client ou une facture…",
+  "debt.none": "Aucun impayé ni reste à payer.",
+  "debt.noCustomer": "Client non renseigné",
+  "debt.paidSoFar": "Déjà versé",
+  "debt.remaining": "Reste à payer",
+  "debt.total": "Total facture",
+  "debt.recordPayment": "Encaisser",
+  "debt.paymentTitle": "Enregistrer un versement",
+  "debt.paymentDescription": "Le solde restant est prérempli. Modifiez le montant pour enregistrer un paiement partiel.",
+  "debt.paymentAmount": "Montant reçu (FCFA)",
+  "debt.confirmPayment": "Enregistrer le versement",
+  "debt.paymentSaved": "Versement enregistré.",
+  "debt.paymentError": "Impossible d’enregistrer le versement. Vérifiez le montant restant.",
+  "debt.amountInvalid": "Saisissez un montant supérieur à zéro.",
 }
 
 const en: Dict = {
@@ -311,6 +333,7 @@ const en: Dict = {
   "nav.short.suppliers": "Suppl.",
   "nav.short.stats": "Stats",
   "nav.short.invoices": "Invoices",
+  "nav.short.debts": "Debts",
   // Preferences
   "prefs.title": "Preferences",
   "prefs.language": "Language",
@@ -577,6 +600,27 @@ const en: Dict = {
   "cust.totalSpent": "Total spent",
   "cust.viewInvoices": "View invoices",
   "cust.deleteCustomer": "Delete {v}",
+  // Debts
+  "nav.debts": "Debts",
+  "debt.title": "Customer debts",
+  "debt.subtitle": "Track unpaid invoices and outstanding balances, then record payments received.",
+  "debt.totalOutstanding": "Total outstanding",
+  "debt.invoiceCount": "Invoices due",
+  "debt.customerCount": "Customers owing",
+  "debt.search": "Search customers or invoices…",
+  "debt.none": "No unpaid invoices or outstanding balances.",
+  "debt.noCustomer": "Customer not specified",
+  "debt.paidSoFar": "Paid so far",
+  "debt.remaining": "Remaining balance",
+  "debt.total": "Invoice total",
+  "debt.recordPayment": "Record payment",
+  "debt.paymentTitle": "Record a payment",
+  "debt.paymentDescription": "The remaining balance is prefilled. Change the amount to record a partial payment.",
+  "debt.paymentAmount": "Amount received (CFA)",
+  "debt.confirmPayment": "Save payment",
+  "debt.paymentSaved": "Payment recorded.",
+  "debt.paymentError": "Could not record payment. Check the remaining balance.",
+  "debt.amountInvalid": "Enter an amount greater than zero.",
 }
 
 export const translations: Record<Lang, Dict> = { fr, en }

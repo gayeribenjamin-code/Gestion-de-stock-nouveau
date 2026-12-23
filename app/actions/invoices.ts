@@ -23,6 +23,8 @@ export type InvoiceListRow = {
   createdAt: Date
 }
 
+export type OutstandingInvoiceRow = Omit<InvoiceListRow, "discountAmount" | "itemCount">
+
 export type InvoiceLine = {
   id: number
   productId: number
@@ -81,6 +83,33 @@ export async function getInvoices(customerId?: number): Promise<InvoiceListRow[]
     paidAmount: Number(r.paidAmount),
     remainingAmount: Math.max(0, Number(r.total) - Number(r.paidAmount)),
     itemCount: Number(r.itemCount),
+  }))
+}
+
+export async function getOutstandingInvoices(): Promise<OutstandingInvoiceRow[]> {
+  const userId = await getUserId()
+  const rows = await db
+    .select({
+      id: invoices.id,
+      invoiceNumber: invoices.invoiceNumber,
+      customerId: invoices.customerId,
+      customerName: invoices.customerName,
+      status: invoices.status,
+      paymentMethod: invoices.paymentMethod,
+      total: invoices.total,
+      paidAmount: invoices.paidAmount,
+      createdAt: invoices.createdAt,
+    })
+    .from(invoices)
+    .where(and(eq(invoices.userId, userId), sql`${invoices.total} > ${invoices.paidAmount}`))
+    .orderBy(desc(invoices.createdAt))
+
+  return rows.map((invoice) => ({
+    ...invoice,
+    status: (invoice.status as InvoiceStatus) ?? "unpaid",
+    total: Number(invoice.total),
+    paidAmount: Number(invoice.paidAmount),
+    remainingAmount: Math.max(0, Number(invoice.total) - Number(invoice.paidAmount)),
   }))
 }
 
@@ -230,6 +259,7 @@ export async function createInvoice(input: InvoiceInput): Promise<number> {
   })
 
   revalidatePath("/factures")
+  revalidatePath("/dettes")
   revalidatePath("/ventes")
   revalidatePath("/stock")
   revalidatePath("/")
@@ -238,11 +268,78 @@ export async function createInvoice(input: InvoiceInput): Promise<number> {
 
 export async function setInvoiceStatus(id: number, status: InvoiceStatus) {
   const userId = await getUserId()
-  await db
-    .update(invoices)
-    .set({ status })
-    .where(and(eq(invoices.id, id), eq(invoices.userId, userId)))
+  if (!Number.isInteger(id) || id <= 0 || (status !== "paid" && status !== "unpaid")) {
+    throw new Error("Invalid invoice status")
+  }
+
+  await db.transaction(async (tx) => {
+    const [invoice] = await tx
+      .select({ total: invoices.total, paidAmount: invoices.paidAmount })
+      .from(invoices)
+      .where(and(eq(invoices.id, id), eq(invoices.userId, userId)))
+      .for("update")
+    if (!invoice) throw new Error("Invoice not found")
+
+    const total = Number(invoice.total)
+    const paidAmount = Number(invoice.paidAmount)
+    await tx
+      .update(invoices)
+      .set({
+        status,
+        paidAmount: String(status === "paid" ? total : paidAmount >= total ? 0 : paidAmount),
+      })
+      .where(and(eq(invoices.id, id), eq(invoices.userId, userId)))
+  })
+
+  revalidatePath("/dettes")
   revalidatePath("/factures")
+}
+
+export async function recordInvoicePayment(id: number, amount: number) {
+  const userId = await getUserId()
+  if (!Number.isInteger(id) || id <= 0 || !Number.isFinite(amount) || amount <= 0) {
+    throw new Error("Invalid payment amount")
+  }
+
+  const paymentAmount = Math.round(amount * 1_000_000) / 1_000_000
+  if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
+    throw new Error("Invalid payment amount")
+  }
+
+  const updated = await db.transaction(async (tx) => {
+    const [invoice] = await tx
+      .select({ total: invoices.total, paidAmount: invoices.paidAmount })
+      .from(invoices)
+      .where(and(eq(invoices.id, id), eq(invoices.userId, userId)))
+      .for("update")
+    if (!invoice) throw new Error("Invoice not found")
+
+    const total = Math.max(0, Number(invoice.total))
+    const paidBefore = Math.max(0, Number(invoice.paidAmount))
+    const remainingBefore = Math.max(0, total - paidBefore)
+    if (remainingBefore <= 0 || paymentAmount > remainingBefore + 0.0000005) {
+      throw new Error("Payment exceeds the remaining balance")
+    }
+
+    const paidAmount = Math.min(
+      total,
+      Math.round((paidBefore + paymentAmount) * 1_000_000) / 1_000_000,
+    )
+    const remainingAmount = Math.max(0, total - paidAmount)
+    const status: InvoiceStatus = remainingAmount <= 0.0000005 ? "paid" : "unpaid"
+
+    await tx
+      .update(invoices)
+      .set({ paidAmount: String(paidAmount), status })
+      .where(and(eq(invoices.id, id), eq(invoices.userId, userId)))
+
+    return { paidAmount, remainingAmount, status }
+  })
+
+  revalidatePath("/dettes")
+  revalidatePath("/factures")
+  revalidatePath("/")
+  return updated
 }
 
 export async function deleteInvoice(id: number) {
@@ -279,6 +376,7 @@ export async function deleteInvoice(id: number) {
   })
 
   revalidatePath("/factures")
+  revalidatePath("/dettes")
   revalidatePath("/ventes")
   revalidatePath("/stock")
   revalidatePath("/")
