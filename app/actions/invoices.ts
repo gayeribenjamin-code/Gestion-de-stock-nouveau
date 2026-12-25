@@ -162,6 +162,13 @@ export type InvoiceInput = {
 
 export async function createInvoice(input: InvoiceInput): Promise<number> {
   const userId = await getUserId()
+  if (input.status !== "paid" && input.status !== "unpaid") {
+    throw new Error("Invalid invoice status")
+  }
+  const requestedPaidAmount = input.paidAmount ?? 0
+  if (!Number.isFinite(requestedPaidAmount) || requestedPaidAmount < 0) {
+    throw new Error("Invalid payment amount")
+  }
 
   const cleanLines = input.lines.filter((l) => l.productId && l.quantity > 0)
   if (cleanLines.length === 0) throw new Error("Ajoutez au moins un produit à la facture")
@@ -196,6 +203,13 @@ export async function createInvoice(input: InvoiceInput): Promise<number> {
       throw new Error("La réduction doit être comprise entre 0 et le sous-total de la facture")
     }
     total = Math.max(0, subtotal - discountAmount)
+    const finalTotal = Math.round(total * 1_000_000) / 1_000_000
+    const settledPaidAmount =
+      input.status === "paid"
+        ? finalTotal
+        : Math.min(requestedPaidAmount, finalTotal)
+    const finalStatus: InvoiceStatus =
+      finalTotal - settledPaidAmount <= 0.0000005 ? "paid" : "unpaid"
 
     // 2. Numéro de facture séquentiel par année (F-AAAA-000N)
     const year = new Date().getFullYear()
@@ -224,14 +238,14 @@ export async function createInvoice(input: InvoiceInput): Promise<number> {
         invoiceNumber,
         customerId: input.customerId ?? null,
         customerName,
-        status: input.status,
+        status: finalStatus,
         paymentMethod: input.paymentMethod || null,
         notes: input.notes?.trim() || null,
         discountAmount: String(discountAmount),
-        paidAmount: String(Math.min(Math.max(input.paidAmount ?? 0, 0), Math.round(total * 1_000_000) / 1_000_000)),
+        paidAmount: String(settledPaidAmount),
         // Keep the EUR base precise; rounding to 2 decimals here loses CFA francs
         // when the amount is converted back to the user's whole-franc currency.
-        total: String(Math.round(total * 1_000_000) / 1_000_000),
+        total: String(finalTotal),
       })
       .returning({ id: invoices.id })
 

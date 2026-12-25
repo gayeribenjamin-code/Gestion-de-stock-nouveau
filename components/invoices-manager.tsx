@@ -102,6 +102,11 @@ export function InvoicesManager({
   }, 0)
   const discountBase = toBase(Math.max(0, Number.parseInt(discountAmount, 10) || 0))
   const totalAfterDiscount = Math.max(0, grandTotal - discountBase)
+  const paidAmountDisplay = status === "paid" ? String(fromBase(totalAfterDiscount)) : paidAmount
+  const remainingPreview =
+    status === "paid"
+      ? 0
+      : Math.max(0, totalAfterDiscount - toBase(Number.parseFloat(paidAmount) || 0))
 
   function resetForm() {
     setCustomerId("free")
@@ -148,7 +153,10 @@ export function InvoicesManager({
         paymentMethod: payment,
         notes: notes.trim() || null,
         discountAmount: discountBase,
-        paidAmount: toBase(Math.max(0, Number.parseInt(paidAmount, 10) || 0)),
+        paidAmount:
+          status === "paid"
+            ? totalAfterDiscount
+            : toBase(Math.max(0, Number.parseFloat(paidAmount) || 0)),
         lines: cleanLines,
       })
       toast.success(t("inv.created"))
@@ -473,9 +481,11 @@ export function InvoicesManager({
                   id="invPaidAmount"
                   type="number"
                   min={0}
-                  inputMode="numeric"
-                  value={paidAmount}
+                  step="any"
+                  inputMode="decimal"
+                  value={paidAmountDisplay}
                   onChange={(e) => setPaidAmount(e.target.value)}
+                  disabled={status === "paid"}
                   placeholder="0"
                 />
               </div>
@@ -518,7 +528,7 @@ export function InvoicesManager({
               <div className="text-right">
                 <span className="block text-lg font-semibold">{money(totalAfterDiscount)}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {t("inv.remainingAmount")}: {money(Math.max(0, totalAfterDiscount - toBase(Number.parseInt(paidAmount, 10) || 0)))}
+                  {t("inv.remainingAmount")}: {money(remainingPreview)}
                 </span>
               </div>
             </div>
