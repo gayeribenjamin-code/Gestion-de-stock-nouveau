@@ -65,7 +65,7 @@ export function InvoicesManager({
   products: ProductRow[]
   customers: CustomerWithStats[]
 }) {
-  const { t, money, formatDate, tPayment, toBase } = usePreferences()
+  const { t, money, formatDate, tPayment, toBase, fromBase } = usePreferences()
   const router = useRouter()
   const [query, setQuery] = useState("")
   const [open, setOpen] = useState(false)
@@ -77,6 +77,7 @@ export function InvoicesManager({
   const [payment, setPayment] = useState<string>(PAYMENT_METHODS[0])
   const [status, setStatus] = useState<InvoiceStatus>("paid")
   const [notes, setNotes] = useState("")
+  const [discountAmount, setDiscountAmount] = useState("")
   const [paidAmount, setPaidAmount] = useState("")
   const [activeProductLine, setActiveProductLine] = useState<string | null>(null)
   const [productSearch, setProductSearch] = useState("")
@@ -99,6 +100,13 @@ export function InvoicesManager({
     const qty = Number.parseInt(l.quantity, 10) || 0
     return acc + (p ? p.salePrice * qty : 0)
   }, 0)
+  const discountBase = toBase(Math.max(0, Number.parseInt(discountAmount, 10) || 0))
+  const totalAfterDiscount = Math.max(0, grandTotal - discountBase)
+  const paidAmountDisplay = status === "paid" ? String(fromBase(totalAfterDiscount)) : paidAmount
+  const remainingPreview =
+    status === "paid"
+      ? 0
+      : Math.max(0, totalAfterDiscount - toBase(Number.parseFloat(paidAmount) || 0))
 
   function resetForm() {
     setCustomerId("free")
@@ -106,6 +114,7 @@ export function InvoicesManager({
     setPayment(PAYMENT_METHODS[0])
     setStatus("paid")
     setNotes("")
+    setDiscountAmount("")
     setPaidAmount("")
     setActiveProductLine(null)
     setProductSearch("")
@@ -130,6 +139,11 @@ export function InvoicesManager({
       return
     }
 
+    if (discountBase > grandTotal) {
+      toast.error(t("inv.discountTooHigh"))
+      return
+    }
+
     setSaving(true)
     try {
       const id = await createInvoice({
@@ -138,7 +152,11 @@ export function InvoicesManager({
         status,
         paymentMethod: payment,
         notes: notes.trim() || null,
-        paidAmount: toBase(Math.max(0, Number.parseInt(paidAmount, 10) || 0)),
+        discountAmount: discountBase,
+        paidAmount:
+          status === "paid"
+            ? totalAfterDiscount
+            : toBase(Math.max(0, Number.parseFloat(paidAmount) || 0)),
         lines: cleanLines,
       })
       toast.success(t("inv.created"))
@@ -444,14 +462,30 @@ export function InvoicesManager({
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="flex flex-col gap-2">
+                <Label htmlFor="invDiscountAmount">{t("inv.discountAmount")}</Label>
+                <Input
+                  id="invDiscountAmount"
+                  type="number"
+                  min={0}
+                  max={Math.floor(fromBase(grandTotal))}
+                  step={1}
+                  inputMode="numeric"
+                  value={discountAmount}
+                  onChange={(e) => setDiscountAmount(e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+              <div className="flex flex-col gap-2">
                 <Label htmlFor="invPaidAmount">{t("inv.paidAmount")}</Label>
                 <Input
                   id="invPaidAmount"
                   type="number"
                   min={0}
-                  inputMode="numeric"
-                  value={paidAmount}
+                  step="any"
+                  inputMode="decimal"
+                  value={paidAmountDisplay}
                   onChange={(e) => setPaidAmount(e.target.value)}
+                  disabled={status === "paid"}
                   placeholder="0"
                 />
               </div>
@@ -492,9 +526,9 @@ export function InvoicesManager({
             <div className="flex items-center justify-between rounded-lg bg-muted p-3">
               <span className="text-sm text-muted-foreground">{t("inv.grandTotal")}</span>
               <div className="text-right">
-                <span className="block text-lg font-semibold">{money(grandTotal)}</span>
+                <span className="block text-lg font-semibold">{money(totalAfterDiscount)}</span>
                 <span className="block text-xs text-muted-foreground">
-                  {t("inv.remainingAmount")}: {money(Math.max(0, grandTotal - toBase(Number.parseInt(paidAmount, 10) || 0)))}
+                  {t("inv.remainingAmount")}: {money(remainingPreview)}
                 </span>
               </div>
             </div>

@@ -124,6 +124,7 @@ export const invoices = pgTable("invoices", {
   paymentMethod: text("paymentMethod"),
   notes: text("notes"),
   paidAmount: numeric("paidAmount", { precision: 12, scale: 6 }).notNull().default("0"), // montant versé en base
+  discountAmount: numeric("discountAmount", { precision: 12, scale: 6 }).notNull().default("0"), // réduction en base
   total: numeric("total", { precision: 12, scale: 6 }).notNull().default("0"), // montant en euros (base)
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 })
