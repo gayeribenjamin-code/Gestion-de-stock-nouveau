@@ -101,7 +101,13 @@ export async function getOutstandingInvoices(): Promise<OutstandingInvoiceRow[]>
       createdAt: invoices.createdAt,
     })
     .from(invoices)
-    .where(and(eq(invoices.userId, userId), sql`${invoices.total} > ${invoices.paidAmount}`))
+    .where(
+      and(
+        eq(invoices.userId, userId),
+        eq(invoices.status, "unpaid"),
+        sql`${invoices.total} - ${invoices.paidAmount} > 0.0000005`,
+      ),
+    )
     .orderBy(desc(invoices.createdAt))
 
   return rows.map((invoice) => ({
