@@ -48,6 +48,31 @@ export default async function StatistiquesPage() {
         <CategoryChart data={d.salesByCategory} />
       </div>
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="font-heading text-base">{t("stats.monthlyProfits")}</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="flex flex-col divide-y divide-border">
+            {d.monthlyProfits.map((month) => (
+              <li key={month.month} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="font-medium capitalize text-foreground">
+                    {new Intl.DateTimeFormat(lang, { month: "long", year: "numeric", timeZone: "UTC" }).format(
+                      new Date(`${month.month}-01T00:00:00Z`),
+                    )}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {num(month.salesCount)} {t("stats.monthSales").toLowerCase()}
+                  </p>
+                </div>
+                <p className="shrink-0 text-right font-semibold text-foreground">{money(month.profit)}</p>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>

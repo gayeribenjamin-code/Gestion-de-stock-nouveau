@@ -9,6 +9,8 @@ import { stockStatus } from "@/lib/helpers"
 export type DashboardData = {
   totalRevenue: number
   totalProfit: number
+  currentMonthProfit: number
+  monthlyProfits: { month: string; profit: number; salesCount: number }[]
   totalSalesCount: number
   unitsSold: number
   stockValue: number
@@ -36,6 +38,8 @@ export async function getDashboard(): Promise<DashboardData> {
   const productUnits = new Map<string, { units: number; revenue: number }>()
   const categoryRevenue = new Map<string, number>()
   const dayRevenue = new Map<string, number>()
+  const profitByMonth = new Map<string, { profit: number; salesCount: number }>()
+  const currentMonth = new Date().toISOString().slice(0, 7)
 
   const categoryByProduct = new Map<number, string>()
   for (const p of productRows) categoryByProduct.set(p.id, p.category)
@@ -46,6 +50,12 @@ export async function getDashboard(): Promise<DashboardData> {
     totalRevenue += revenue
     totalProfit += revenue - cost
     unitsSold += s.quantity
+
+    const month = new Date(s.createdAt).toISOString().slice(0, 7)
+    const monthlyTotal = profitByMonth.get(month) ?? { profit: 0, salesCount: 0 }
+    monthlyTotal.profit += revenue - cost
+    monthlyTotal.salesCount += 1
+    profitByMonth.set(month, monthlyTotal)
 
     const pu = productUnits.get(s.productName) ?? { units: 0, revenue: 0 }
     pu.units += s.quantity
@@ -96,9 +106,18 @@ export async function getDashboard(): Promise<DashboardData> {
     .sort((a, b) => a.day.localeCompare(b.day))
     .slice(-14)
 
+  if (!profitByMonth.has(currentMonth)) {
+    profitByMonth.set(currentMonth, { profit: 0, salesCount: 0 })
+  }
+  const monthlyProfits = [...profitByMonth.entries()]
+    .map(([month, totals]) => ({ month, ...totals }))
+    .sort((a, b) => b.month.localeCompare(a.month))
+
   return {
     totalRevenue,
     totalProfit,
+    currentMonthProfit: profitByMonth.get(currentMonth)?.profit ?? 0,
+    monthlyProfits,
     totalSalesCount: saleRows.length,
     unitsSold,
     stockValue,

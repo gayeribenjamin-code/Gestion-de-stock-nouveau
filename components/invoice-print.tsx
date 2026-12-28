@@ -102,9 +102,19 @@ export function InvoicePrint({
           </tbody>
         </table>
 
-        {/* Total */}
+        {/* Total et réduction */}
         <div className="mt-6 flex justify-end">
-          <div className="w-full max-w-xs">
+          <div className="w-full max-w-xs space-y-2">
+            <div className="flex items-center justify-between px-4 text-sm">
+              <span className="text-muted-foreground">{t("inv.print.subtotal")}</span>
+              <span>{money(invoice.total + invoice.discountAmount)}</span>
+            </div>
+            {invoice.discountAmount > 0 && (
+              <div className="flex items-center justify-between px-4 text-sm">
+                <span className="text-muted-foreground">{t("inv.print.discount")}</span>
+                <span className="font-medium">−{money(invoice.discountAmount)}</span>
+              </div>
+            )}
             <div className="flex items-center justify-between rounded-lg bg-muted px-4 py-3">
               <span className="font-heading text-sm font-semibold uppercase tracking-wide text-muted-foreground">
                 {t("inv.print.total")}
@@ -115,11 +125,7 @@ export function InvoicePrint({
         </div>
 
         {/* Paiement */}
-        <div className="mt-4 grid gap-2 rounded-lg bg-muted px-4 py-3 text-sm sm:grid-cols-3">
-          <div>
-            <span className="block text-muted-foreground">{t("inv.print.total")}</span>
-            <span className="font-semibold text-foreground">{money(invoice.total)}</span>
-          </div>
+        <div className="mt-4 grid gap-2 rounded-lg bg-muted px-4 py-3 text-sm sm:grid-cols-2">
           <div>
             <span className="block text-muted-foreground">{t("inv.print.paidAmount")}</span>
             <span className="font-semibold text-foreground">{money(invoice.paidAmount)}</span>

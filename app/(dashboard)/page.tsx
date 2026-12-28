@@ -29,7 +29,7 @@ export default async function DashboardPage() {
         <StatCard label={t("dash.revenue")} value={money(d.totalRevenue)} icon={Coins} tone="positive" />
         <StatCard
           label={t("dash.profit")}
-          value={money(d.totalProfit)}
+          value={money(d.currentMonthProfit)}
           icon={TrendingUp}
           tone="positive"
           hint={t("dash.avgMargin", { v: d.avgMargin.toFixed(0) })}
